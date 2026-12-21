@@ -247,8 +247,27 @@ class MyClass {
             this.sendMobileControls = Module.cwrap('neil_send_mobile_controls', null, ['string','string','string']);
             this.setRemainingAudio = Module.cwrap('neil_set_buffer_remaining', null, ['number']);
             this.setDoubleSpeed = Module.cwrap('neil_set_double_speed', null, ['number']);
+            this.startN64InputLoop();
         }
 
+    }
+
+    startN64InputLoop() {
+        if (this._n64InputLoopStarted) return;
+        const controller = this.rivetsData.inputController;
+        if (!controller) {
+            console.warn('N64 input controller is not ready.');
+            return;
+        }
+        this._n64InputLoopStarted = true;
+        controller.setupGamePad();
+        const tick = () => {
+            if (!this._n64InputLoopStarted) return;
+            try { controller.update(); } catch (error) { console.warn('Input update:', error); }
+            if (window.requestAnimationFrame) this._n64InputFrame = requestAnimationFrame(tick);
+            else setTimeout(tick, 16);
+        };
+        tick();
     }
 
     async writeAssets(){
