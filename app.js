@@ -321,9 +321,26 @@ document.addEventListener("keyup", event => {
 touchButton?.addEventListener("click", () => setTouchControls(touchControls?.hidden !== false));
 touchControls?.querySelectorAll("[data-control]")?.forEach(button => {
   const control = button.dataset.control;
-  const down = event => { event.preventDefault(); sendControl(control, true); button.classList.add("pressed"); };
-  const up = event => { event.preventDefault(); sendControl(control, false); button.classList.remove("pressed"); };
+  const down = event => {
+    event.preventDefault();
+    if (button.setPointerCapture && event.pointerId !== undefined) {
+      try { button.setPointerCapture(event.pointerId); } catch (_) {}
+    }
+    sendControl(control, true);
+    button.classList.add("pressed");
+  };
+  const up = event => {
+    if (event) event.preventDefault();
+    sendControl(control, false);
+    button.classList.remove("pressed");
+  };
   button.addEventListener("pointerdown", down);
-  ["pointerup","pointercancel","pointerleave","lostpointercapture"].forEach(name => button.addEventListener(name, up));
+  ["pointerup","pointercancel","lostpointercapture"].forEach(name => button.addEventListener(name, up));
+});
+window.addEventListener("blur", () => {
+  touchControls?.querySelectorAll("[data-control].pressed")?.forEach(button => {
+    sendControl(button.dataset.control, false);
+    button.classList.remove("pressed");
+  });
 });
 setTouchControls(localStorage.getItem("nexus-sm64-touch") === "true");
