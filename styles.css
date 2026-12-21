@@ -15,3 +15,34 @@
 .core-placeholder{z-index:1}
 .brand-icon{width:42px;height:42px;object-fit:contain;display:block;flex:none}
 .brand img,.player-brand img{object-fit:contain}
+
+/* NEXUS-SM64 input and settings layer */
+.player-stage{position:relative}
+.tool-button.active{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px #68e1d244}
+.remap-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:45vh;overflow:auto}
+.remap-list .setting-row{margin:0;padding:7px 9px}
+.remap-key{min-width:74px;padding:7px 10px}
+.setting-label{display:grid;gap:8px;margin:14px 0;color:#dce8f8;font-size:12px}
+.setting-select{width:100%;padding:11px;border:1px solid #344966;border-radius:8px;background:#091321;color:#edf4ff}
+.setting-check{display:flex;align-items:center;gap:10px;margin:12px 0;color:#cbd8e9;font-size:12px}
+.setting-check input{accent-color:#68e1d2;width:16px;height:16px}
+.apply-settings{width:100%;margin-top:14px;border-color:#68e1d2;color:#68e1d2}
+.touch-controls{position:absolute;left:28px;right:28px;bottom:58px;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;touch-action:none;user-select:none}
+.touch-controls[hidden]{display:none!important}
+.touch-dpad,.touch-actions{display:flex;align-items:center;gap:8px;pointer-events:auto}
+.touch-dpad{flex-direction:column}
+.touch-dpad>div{display:flex;gap:7px}
+.touch-controls button{min-width:48px;min-height:48px;border:1px solid #a9c6e477;border-radius:14px;background:#14243bd9;color:#fff;font:700 15px Manrope,system-ui;box-shadow:0 5px 18px #0008;backdrop-filter:blur(8px);touch-action:none}
+.touch-controls button:active,.touch-controls button.pressed{background:#247d82;border-color:#83fff0;transform:scale(.96)}
+.touch-actions{flex-wrap:wrap;justify-content:flex-end;max-width:245px}
+.touch-actions>button{min-width:44px;min-height:40px;font-size:11px}
+.touch-main-buttons{display:flex;gap:8px}
+.touch-main-buttons button{width:58px;height:58px;border-radius:50%;font-size:19px}
+.touch-actions>button:last-child{min-width:70px}
+@media(max-width:650px){
+ .touch-controls{left:8px;right:8px;bottom:52px}
+ .touch-controls button{min-width:42px;min-height:42px}
+ .touch-main-buttons button{width:52px;height:52px}
+ .remap-list{grid-template-columns:1fr}
+ .setting-row strong{max-width:58%}
+}
