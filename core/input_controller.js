@@ -636,6 +636,4 @@ class InputController {
 
 window["myApp"].setupInputController();
 
-var script = document.createElement('script');
-script.src = 'n64wasm.js'
-document.getElementsByTagName('head')[0].appendChild(script);
+// n64wasm.js is loaded once by core/index.html after script.js.
