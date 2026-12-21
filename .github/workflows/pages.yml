@@ -32,6 +32,7 @@ jobs:
           mkdir -p dist
           cp index.html styles.css app.js favicon.png dist/
           cp -R core dist/core
+          cp -R iframe-mode dist/iframe-mode
           touch dist/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
