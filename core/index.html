@@ -1121,6 +1121,7 @@ html,body{width:100%!important;height:100%!important;margin:0!important;padding:
         try { map = JSON.parse(localStorage.getItem("nexus-sm64-keymap") || "{}"); } catch (_) {}
         const control = map[key] || map[String(key).toLowerCase()] || N64_DEFAULT_KEYS[key] || N64_DEFAULT_KEYS[String(key).toLowerCase()];
         if (control) n64Control(control, down);
+        return !!control;
       }
       window.postLoad = function () {
         const originalInit = window.myApp.initModule.bind(window.myApp);
@@ -1139,15 +1140,13 @@ html,body{width:100%!important;height:100%!important;margin:0!important;padding:
       };
       window.addEventListener("keydown", function (event) {
         if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
-        n64Key(event.key, true);
-        if (N64_DEFAULT_KEYS[event.key] || N64_DEFAULT_KEYS[String(event.key).toLowerCase()]) {
+        if (n64Key(event.key, true)) {
           event.preventDefault();
           event.stopImmediatePropagation();
         }
       }, true);
       window.addEventListener("keyup", function (event) {
-        n64Key(event.key, false);
-        if (N64_DEFAULT_KEYS[event.key] || N64_DEFAULT_KEYS[String(event.key).toLowerCase()]) {
+        if (n64Key(event.key, false)) {
           event.preventDefault();
           event.stopImmediatePropagation();
         }
