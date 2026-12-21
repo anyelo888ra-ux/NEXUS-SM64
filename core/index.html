@@ -1121,9 +1121,10 @@ html,body{width:100%!important;height:100%!important;margin:0!important;padding:
       function n64Control(control, down) {
         const input = window.myApp && window.myApp.rivetsData && window.myApp.rivetsData.inputController;
         if (!input || !input.KeyMappings) return false;
-        const state = N64_CONTROL_STATES[control];
-        if (!state || !(state in input)) return false;
-        input[state] = !!down;
+        const key = input.KeyMappings[control];
+        if (!key || typeof input.sendKeyDownEvent !== "function" || typeof input.sendKeyUpEvent !== "function") return false;
+        if (down) input.sendKeyDownEvent(key);
+        else input.sendKeyUpEvent(key);
         return true;
       }
       function n64Key(key, down) {
