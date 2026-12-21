@@ -228,7 +228,7 @@ function openModal(kind) {
   } else {
     modalTitle.textContent = "Ajustes";
     const renderer = localStorage.getItem("nexus-sm64-renderer") || "auto";
-    const audioSync = localStorage.getItem("n64wasm-disableaudiosyncnew") !== "true";
+    const audioSync = localStorage.getItem("n64wasm-disableaudiosyncnew") === "false";
     const showFps = localStorage.getItem("n64wasm-showfps") !== "false";
     const mouseMode = localStorage.getItem("n64wasm-mouseMode") === "true";
     const touch = localStorage.getItem("nexus-sm64-touch") === "true";
