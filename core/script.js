@@ -260,6 +260,7 @@ class MyClass {
             return;
         }
         this._n64InputLoopStarted = true;
+        controller.Gamepad_Process_Axis = true;
         controller.setupGamePad();
         const tick = () => {
             if (!this._n64InputLoopStarted) return;
