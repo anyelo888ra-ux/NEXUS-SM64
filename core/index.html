@@ -1099,17 +1099,74 @@ html,body{width:100%!important;height:100%!important;margin:0!important;padding:
     <script type="text/javascript">
         var rando = Math.floor(Math.random() * Math.floor(100000));
         var script = document.createElement('script');
+      const N64_DEFAULT_KEYS = {
+        ArrowUp: "Mapping_Up", ArrowDown: "Mapping_Down",
+        ArrowLeft: "Mapping_Left", ArrowRight: "Mapping_Right",
+        w: "Mapping_Up", s: "Mapping_Down", a: "Mapping_Left", d: "Mapping_Right",
+        j: "Mapping_Action_A", k: "Mapping_Action_B", Enter: "Mapping_Action_Start",
+        u: "Mapping_Action_Z", q: "Mapping_Action_L", e: "Mapping_Action_R",
+        i: "Mapping_Action_CUP", m: "Mapping_Action_CDOWN",
+        n: "Mapping_Action_CLEFT", o: "Mapping_Action_CRIGHT"
+      };
+      function n64Control(control, down) {
+        const input = window.myApp && window.myApp.rivetsData && window.myApp.rivetsData.inputController;
+        if (!input || !input.KeyMappings) return;
+        const key = input.KeyMappings[control];
+        if (!key) return;
+        if (down) input.sendKeyDownEvent(key);
+        else input.sendKeyUpEvent(key);
+      }
+      function n64Key(key, down) {
+        let map = {};
+        try { map = JSON.parse(localStorage.getItem("nexus-sm64-keymap") || "{}"); } catch (_) {}
+        const control = map[key] || map[String(key).toLowerCase()] || N64_DEFAULT_KEYS[key] || N64_DEFAULT_KEYS[String(key).toLowerCase()];
+        if (control) n64Control(control, down);
+      }
       window.postLoad = function () {
         const originalInit = window.myApp.initModule.bind(window.myApp);
         window.myApp.initModule = async function () {
+          const started = Date.now();
+          while (!window.myApp.rivetsData.inputController && Date.now() - started < 10000) {
+            await new Promise(resolve => setTimeout(resolve, 25));
+          }
+          if (!window.myApp.rivetsData.inputController) {
+            throw new Error("No se pudo inicializar el controlador de entrada.");
+          }
           await originalInit();
           window.__N64_CORE_READY = true;
           parent.postMessage({ type: "N64_CORE_READY" }, "*");
         };
       };
+      window.addEventListener("keydown", function (event) {
+        if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+        n64Key(event.key, true);
+        if (N64_DEFAULT_KEYS[event.key] || N64_DEFAULT_KEYS[String(event.key).toLowerCase()]) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      }, true);
+      window.addEventListener("keyup", function (event) {
+        n64Key(event.key, false);
+        if (N64_DEFAULT_KEYS[event.key] || N64_DEFAULT_KEYS[String(event.key).toLowerCase()]) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      }, true);
+      window.addEventListener("blur", function () {
+        const input = window.myApp && window.myApp.rivetsData && window.myApp.rivetsData.inputController;
+        if (input && input.KeyMappings) Object.keys(input.KeyMappings).forEach(key => n64Control(key, false));
+      });
       window.addEventListener("message", async function (event) {
         if (event.source !== parent) return;
         const data = event.data || {};
+        if (data.type === "N64_INPUT_KEY") {
+          n64Key(data.key, !!data.down);
+          return;
+        }
+        if (data.type === "N64_INPUT_CONTROL") {
+          n64Control(data.control, !!data.down);
+          return;
+        }
         if (data.type !== "N64_LOAD_ROM") return;
         try {
           if (!window.__N64_CORE_READY || !window.myApp || !data.buffer) {
