@@ -1108,13 +1108,23 @@ html,body{width:100%!important;height:100%!important;margin:0!important;padding:
         i: "Mapping_Action_CUP", m: "Mapping_Action_CDOWN",
         n: "Mapping_Action_CLEFT", o: "Mapping_Action_CRIGHT"
       };
+      const N64_CONTROL_STATES = {
+        Mapping_Up: "Key_Up", Mapping_Down: "Key_Down",
+        Mapping_Left: "Key_Left", Mapping_Right: "Key_Right",
+        Mapping_Action_A: "Key_Action_A", Mapping_Action_B: "Key_Action_B",
+        Mapping_Action_Start: "Key_Action_Start", Mapping_Action_Z: "Key_Action_Z",
+        Mapping_Action_L: "Key_Action_L", Mapping_Action_R: "Key_Action_R",
+        Mapping_Action_CUP: "Key_Action_CUP", Mapping_Action_CDOWN: "Key_Action_CDOWN",
+        Mapping_Action_CLEFT: "Key_Action_CLEFT", Mapping_Action_CRIGHT: "Key_Action_CRIGHT",
+        Mapping_Menu: "Key_Menu"
+      };
       function n64Control(control, down) {
         const input = window.myApp && window.myApp.rivetsData && window.myApp.rivetsData.inputController;
-        if (!input || !input.KeyMappings) return;
-        const key = input.KeyMappings[control];
-        if (!key) return;
-        if (down) input.sendKeyDownEvent(key);
-        else input.sendKeyUpEvent(key);
+        if (!input || !input.KeyMappings) return false;
+        const state = N64_CONTROL_STATES[control];
+        if (!state || !(state in input)) return false;
+        input[state] = !!down;
+        return true;
       }
       function n64Key(key, down) {
         let map = {};
