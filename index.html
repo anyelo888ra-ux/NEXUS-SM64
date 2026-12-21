@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="NEXUS-SM64: laboratorio WebGL para Nintendo 64 con validación local de ROMs.">
+  <title>NEXUS-SM64 — WebGL Lab</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="NEXUS-SM64 inicio"><span class="brand-mark">N</span><span>NEXUS<span class="muted">-SM64</span><small>WEBGL LAB</small></span></a>
+    <nav><a href="#loader">Cargar ROM</a><a href="#about">Proyecto</a><a href="https://github.com/anyelo888ra-ux/NEXUS-SM64" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span class="pulse"></span> EXPERIMENTO DE NINTENDO 64 EN EL NAVEGADOR</div>
+      <h1>Un mundo clásico.<br><span>Una nueva ventana.</span></h1>
+      <p class="lead">NEXUS-SM64 es la base de un proyecto de emulación N64 con renderizado WebGL. Empieza verificando tu archivo localmente; el motor de emulación todavía está en desarrollo.</p>
+      <div class="hero-actions"><a class="button primary" href="#loader">Abrir laboratorio <span>↓</span></a><a class="button ghost" href="#about">Conocer el proyecto</a></div>
+      <div class="screen-wrap">
+        <div class="screen-head"><span><i></i><i></i><i></i></span><span>WEBGL / INITIALIZATION</span><span class="live">● LOCAL</span></div>
+        <div class="screen">
+          <canvas id="gl-canvas" aria-label="Fondo gráfico WebGL decorativo"></canvas>
+          <div class="screen-overlay"><div class="chip">N64 · WEBGL</div><div class="screen-title">NEXUS<span>SM64</span></div><p id="renderer-status">Preparando contexto gráfico…</p><div class="scanline"></div></div>
+        </div>
+        <div class="screen-foot"><span>GRAPHICS BACKEND</span><strong id="gl-status">Comprobando WebGL…</strong><span>EMULATOR CORE: <b>NOT CONNECTED</b></span></div>
+      </div>
+    </section>
+    <section class="workspace" id="loader">
+      <div class="section-heading"><div><div class="eyebrow">01 / ARCHIVO LOCAL</div><h2>Prepara tu ROM</h2></div><span class="step">ROM CHECKER</span></div>
+      <p class="section-copy">Selecciona una copia de un juego que tengas derecho a utilizar. El archivo se analiza en tu navegador y no se sube a ningún servidor.</p>
+      <label class="dropzone" id="dropzone" for="rom-file">
+        <input id="rom-file" type="file" accept=".z64,.n64,.v64,application/octet-stream">
+        <span class="upload-icon">↑</span><strong>Arrastra tu archivo aquí</strong><span>o haz clic para buscar en tu dispositivo</span><small>Formatos reconocidos: .z64 · .n64 · .v64</small>
+      </label>
+      <div class="result" id="rom-result" aria-live="polite"><span class="result-dot"></span><span>Esperando un archivo. Todavía no se ha cargado ningún juego.</span></div>
+      <div class="notice"><strong>Importante:</strong> este comprobador reconoce el formato y busca el nombre de Super Mario 64 en la cabecera. No verifica la autenticidad, integridad ni licencia de la ROM, y todavía no ejecuta juegos.</div>
+    </section>
+    <section class="features" id="about">
+      <div class="section-heading"><div><div class="eyebrow">02 / ROADMAP</div><h2>Construyendo el motor</h2></div></div>
+      <div class="feature-grid">
+        <article><span>01</span><h3>WebGL renderer</h3><p>Inicialización gráfica en navegador y pruebas de compatibilidad.</p><b class="state ready">BASE INICIAL</b></article>
+        <article><span>02</span><h3>ROM pipeline</h3><p>Detección de byte order y análisis local de cabeceras N64.</p><b class="state ready">VALIDADOR INICIAL</b></article>
+        <article><span>03</span><h3>Emulation core</h3><p>CPU, memoria, RCP, audio y sincronización de Nintendo 64.</p><b class="state pending">PENDIENTE</b></article>
+        <article><span>04</span><h3>Game controls</h3><p>Controles configurables, mandos y guardado de partidas.</p><b class="state pending">PENDIENTE</b></article>
+      </div>
+    </section>
+  </main>
+  <footer><span>© NEXUS-SM64 · Proyecto independiente</span><span>Sin ROMs incluidas · Sin archivos enviados</span></footer>
+</body>
+</html>
