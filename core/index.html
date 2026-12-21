@@ -1099,7 +1099,6 @@ html,body{width:100%!important;height:100%!important;margin:0!important;padding:
     <script type="text/javascript">
         var rando = Math.floor(Math.random() * Math.floor(100000));
         var script = document.createElement('script');
-    <script>
       window.postLoad = function () {
         const originalInit = window.myApp.initModule.bind(window.myApp);
         window.myApp.initModule = async function () {
@@ -1123,7 +1122,6 @@ html,body{width:100%!important;height:100%!important;margin:0!important;padding:
           parent.postMessage({ type: "N64_ROM_ERROR", message: error && error.message ? error.message : String(error) }, "*");
         }
       });
-    </script>
 
         script.src = 'script.js?v=' + rando;
         script.onload = function () {
