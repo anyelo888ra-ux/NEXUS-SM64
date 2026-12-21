@@ -18,6 +18,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Validate emulator runtime
+        run: |
+          node --check app.js
+          node --check core/script.js
+          node --check core/input_controller.js
+          node --check core/n64wasm.js
+          test -s favicon.png
+          test -s core/n64wasm.wasm
+          test -s core/assets.zip
       - name: Prepare static site
         run: |
           mkdir -p dist
