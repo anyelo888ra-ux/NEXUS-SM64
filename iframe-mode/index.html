@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="transparent">
+<meta name="description" content="NEXUS-SM64 Embed: emulador Nintendo 64 integrable en otras páginas.">
+<title>NEXUS-SM64 Embed</title>
+<link rel="icon" type="image/png" href="../favicon.png?v=5">
+<style>
+:root{color-scheme:dark;--text:#edf4ff;--muted:#a8b6c9;--line:#8ba5c455;--accent:#68e1d2}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-height:100%;background:transparent;color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+body{overflow:hidden}
+button{font:inherit}
+#embed{position:relative;width:100%;height:100vh;min-height:280px;display:flex;flex-direction:column;background:transparent}
+#intro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:22px}
+#intro h1{font-size:clamp(22px,4vw,34px);letter-spacing:-.04em;margin:0}
+#intro p{font-size:13px;color:var(--muted);margin:0;max-width:460px;line-height:1.55}
+#rom-input{display:none}
+.primary,.tool,.modal button{border:1px solid var(--line);color:var(--text);background:#102035c9;border-radius:10px;padding:10px 15px;cursor:pointer;transition:background .15s,border-color .15s}
+.primary{background:#176b70e8;border-color:#68e1d2a0;font-weight:700;min-width:130px}
+.primary:hover,.tool:hover,.modal button:hover{border-color:var(--accent);background:#1c3a4b}
+#stage{position:relative;display:none;flex:1;min-height:0;width:100%;background:transparent}
+#core{width:100%;height:100%;border:0;display:block;background:transparent}
+#loading{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:13px;pointer-events:none;text-shadow:0 1px 5px #000}
+#toolbar{position:absolute;z-index:5;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:calc(100% - 16px);opacity:.22;transition:opacity .18s;pointer-events:auto}
+#toolbar:hover,#toolbar:focus-within,#toolbar.show{opacity:1}
+.tool{font-size:11px;line-height:1.1;padding:7px 9px;border-radius:8px;background:#071321b8;backdrop-filter:blur(8px);white-space:nowrap}
+#touch{position:absolute;z-index:4;left:12px;right:12px;bottom:12px;display:none;align-items:flex-end;justify-content:space-between;pointer-events:none;touch-action:none}
+#touch.on{display:flex}
+.touch-group{display:flex;gap:6px;align-items:center;pointer-events:auto}
+.touch-group.dpad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px)}
+.touch-group.dpad button:nth-child(1){grid-column:2}
+.touch-group.dpad button:nth-child(2){grid-column:1;grid-row:2}
+.touch-group.dpad button:nth-child(3){grid-column:2;grid-row:2}
+.touch-group.dpad button:nth-child(4){grid-column:3;grid-row:2}
+.touch-group.actions{max-width:190px;justify-content:flex-end;flex-wrap:wrap}
+#touch button{width:42px;height:42px;padding:0;border:1px solid #d5e6ff66;border-radius:13px;background:#12263dcc;color:white;font-weight:750;touch-action:none;user-select:none}
+#touch button:active,#touch button.pressed{background:#176b70;border-color:var(--accent)}
+#touch .round{width:48px;height:48px;border-radius:50%}
+#status{position:absolute;left:10px;bottom:7px;color:#b7c5d8a8;font:10px ui-monospace,monospace;pointer-events:none}
+.modal{position:absolute;z-index:10;inset:0;display:none;align-items:center;justify-content:center;padding:14px;background:#02071177}
+.modal.open{display:flex}
+.modal-card{width:min(440px,100%);max-height:90%;overflow:auto;border:1px solid #60789577;border-radius:14px;padding:16px;background:#091522f2;box-shadow:0 18px 60px #0008}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.modal-head h2{font-size:17px;margin:0}
+.modal-head button{padding:5px 10px}
+.modal p{font-size:12px;line-height:1.5;color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff14;font-size:12px}
+.row button{padding:6px 10px;font-size:11px}
+.modal label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;font-size:12px}
+.modal select{max-width:58%;background:#102035;color:white;border:1px solid var(--line);border-radius:7px;padding:7px}
+.modal input[type=checkbox]{accent-color:var(--accent)}
+#modal-message{min-height:16px;color:var(--accent)}
+@media(max-width:520px){#toolbar{top:6px;gap:4px;max-width:calc(100% - 8px)}.tool{font-size:10px;padding:7px 6px}#toolbar:not(:hover):not(:focus-within){opacity:.5}#touch{left:5px;right:5px;bottom:7px}.touch-group.dpad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(2,36px)}#touch button{width:36px;height:36px;border-radius:10px}#touch .round{width:43px;height:43px}}
+</style>
+</head>
+<body>
+<div id="embed">
+  <section id="intro">
+    <h1>NEXUS-SM64</h1>
+    <p>Selecciona una ROM de Nintendo 64 desde tu dispositivo para jugar aquí. El archivo se procesa localmente.</p>
+    <button class="primary" id="choose">＋ Elegir ROM</button>
+    <input id="rom-input" type="file" accept=".z64,.n64,.v64,application/octet-stream">
+    <small id="intro-status" style="color:#a8b6c9;font-size:11px"></small>
+  </section>
+  <section id="stage">
+    <iframe id="core" title="NEXUS-SM64 emulator" allow="fullscreen; gamepad" allowfullscreen></iframe>
+    <div id="loading">Preparando núcleo N64…</div>
+    <nav id="toolbar" aria-label="Controles del emulador">
+      <button class="tool" id="change">＋ Cambiar ROM</button>
+      <button class="tool" id="controls">⌨ Controles</button>
+      <button class="tool" id="touch-toggle">☷ Botones táctiles</button>
+      <button class="tool" id="settings">⚙ Ajustes</button>
+      <button class="tool" id="fullscreen">⛶ Pantalla completa</button>
+      <button class="tool" id="back">← Volver</button>
+    </nav>
+    <div id="touch">
+      <div class="touch-group dpad">
+        <button data-control="Mapping_Up">▲</button><button data-control="Mapping_Left">◀</button><button data-control="Mapping_Down">▼</button><button data-control="Mapping_Right">▶</button>
+      </div>
+      <div class="touch-group actions">
+        <button data-control="Mapping_Action_L">L</button><button data-control="Mapping_Action_Z">Z</button><button data-control="Mapping_Action_R">R</button>
+        <button class="round" data-control="Mapping_Action_B">B</button><button class="round" data-control="Mapping_Action_A">A</button><button data-control="Mapping_Action_Start">START</button>
+      </div>
+    </div>
+    <div id="status">N64 WASM · ESPERANDO ROM</div>
+    <section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card"><div class="modal-head"><h2 id="modal-title">Controles</h2><button id="close-modal">Cerrar</button></div><div id="modal-body"></div><p id="modal-message"></p></div>
+    </section>
+  </section>
+</div>
+<script>
+(() => {
+ const $=s=>document.querySelector(s);
+ const intro=$("#intro"),stage=$("#stage"),input=$("#rom-input"),core=$("#core"),loading=$("#loading"),status=$("#status"),modal=$("#modal"),body=$("#modal-body");
+ let rom=null,ready=false,started=false,capture=null;
+ const defaults={ArrowUp:"Mapping_Up",ArrowDown:"Mapping_Down",ArrowLeft:"Mapping_Left",ArrowRight:"Mapping_Right",w:"Mapping_Up",s:"Mapping_Down",a:"Mapping_Left",d:"Mapping_Right",j:"Mapping_Action_A",k:"Mapping_Action_B",Enter:"Mapping_Action_Start",u:"Mapping_Action_Z",q:"Mapping_Action_L",e:"Mapping_Action_R",i:"Mapping_Action_CUP",m:"Mapping_Action_CDOWN",n:"Mapping_Action_CLEFT",o:"Mapping_Action_CRIGHT"};
+ const readMap=()=>{try{return JSON.parse(localStorage.getItem("nexus-sm64-keymap")||"{}")}catch{return {}}};
+ const send=data=>core.contentWindow?.postMessage(data,"*");
+ const control=(id,down)=>send({type:"N64_INPUT_CONTROL",control:id,down});
+ function normalize(bytes,ext){const out=bytes.slice();if(ext==="v64"){for(let i=0;i+1<out.length;i+=2)[out[i],out[i+1]]=[out[i+1],out[i]]}else if(ext==="n64"){for(let i=0;i+3<out.length;i+=4){const a=out[i],b=out[i+1];out[i]=out[i+3];out[i+1]=out[i+2];out[i+2]=b;out[i+3]=a}}return out}
+ function reset(){ready=false;started=false;core.src="about:blank";loading.style.display="grid";status.textContent="N64 WASM · ESPERANDO ROM"}
+ function showStage(){intro.style.display="none";stage.style.display="block"}
+ function start(){if(started)return;started=true;ready=false;loading.textContent="Descargando e iniciando el núcleo N64…";core.src="../core/index.html?embed="+Date.now()}
+ async function chooseFile(file){if(!file)return;const ext=file.name.toLowerCase().split(".").pop();if(!["z64","n64","v64"].includes(ext)){ $("#intro-status").textContent="Formato no válido. Usa Z64, N64 o V64.";return}if(file.size<64){$("#intro-status").textContent="La ROM es demasiado pequeña.";return}
+  try{const bytes=new Uint8Array(await file.arrayBuffer());const magic=[...bytes.slice(0,4)].map(x=>x.toString(16).padStart(2,"0")).join(" ");const valid={"80 37 12 40":"z64","37 80 40 12":"v64","40 12 37 80":"n64"};if(!valid[magic])throw new Error("La cabecera no corresponde a una ROM N64 válida.");rom={name:file.name,data:normalize(bytes,valid[magic])};showStage();status.textContent="ROM LOCAL · "+file.name;start();if(ready)loadRom()}catch(e){$("#intro-status").textContent=e.message}}
+ function loadRom(){if(!rom||!ready)return;const buffer=rom.data.buffer.slice(rom.data.byteOffset,rom.data.byteOffset+rom.data.byteLength);loading.textContent="Cargando ROM…";send({type:"N64_LOAD_ROM",name:rom.name,buffer},[buffer])}
+ window.addEventListener("message",e=>{if(e.source!==core.contentWindow)return;const d=e.data||{};if(d.type==="N64_CORE_READY"){ready=true;status.textContent="NÚCLEO N64 LISTO";loadRom()}else if(d.type==="N64_ROM_STARTED"){loading.style.display="none";status.textContent="N64 WASM ACTIVO · "+(d.name||rom?.name||"ROM")}else if(d.type==="N64_ROM_ERROR"||d.type==="N64_CORE_ERROR"){loading.textContent=d.message||"No se pudo iniciar el núcleo.";status.textContent="ERROR DEL NÚCLEO"}});
+ $("#choose").addEventListener("click",()=>input.click());$("#change").addEventListener("click",()=>input.click());input.addEventListener("change",()=>{const f=input.files?.[0];if(f)chooseFile(f);input.value=""});
+ $("#back").addEventListener("click",()=>{reset();rom=null;stage.style.display="none";intro.style.display="flex";$("#intro-status").textContent=""});
+ $("#fullscreen").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await $("#embed").requestFullscreen();else await document.exitFullscreen()}catch{status.textContent="Pantalla completa no permitida por el navegador"}});
+ function openModal(kind){modal.classList.add("open");$("#modal-message").textContent="";if(kind==="controls"){ $("#modal-title").textContent="Controles";const rows=[["Mapping_Up","Arriba"],["Mapping_Down","Abajo"],["Mapping_Left","Izquierda"],["Mapping_Right","Derecha"],["Mapping_Action_A","Botón A"],["Mapping_Action_B","Botón B"],["Mapping_Action_Start","Start"],["Mapping_Action_Z","Z"],["Mapping_Action_L","L"],["Mapping_Action_R","R"],["Mapping_Action_CUP","C arriba"],["Mapping_Action_CDOWN","C abajo"],["Mapping_Action_CLEFT","C izquierda"],["Mapping_Action_CRIGHT","C derecha"]];const map=readMap();body.innerHTML='<p>WASD o flechas para moverte, J/K para A/B, Enter para Start y U para Z. Selecciona una acción y pulsa la tecla nueva.</p>'+rows.map(([id,label])=>{const key=Object.keys(map).find(k=>map[k]===id)||Object.keys(defaults).find(k=>defaults[k]===id)||"Asignar";return '<div class="row"><span>'+label+'</span><button data-remap="'+id+'">'+key+'</button></div>'}).join("");body.querySelectorAll("[data-remap]").forEach(b=>b.addEventListener("click",()=>{capture=b.dataset.remap;$("#modal-message").textContent="Pulsa la tecla nueva para "+b.textContent+"."}))}else{$("#modal-title").textContent="Ajustes";body.innerHTML='<p>Los ajustes se guardan en este navegador. Reinicia el núcleo para aplicar cambios gráficos.</p><label>Renderizador<select id="renderer"><option value="auto">Automático (Glide)</option><option value="rice">Rice</option><option value="software">Software (Angrylion)</option></select></label><label>Sincronización de audio<input id="audio" type="checkbox"></label><label>Mostrar FPS<input id="fps" type="checkbox"></label><label>Modo ratón<input id="mouse" type="checkbox"></label><button id="save-settings" class="primary">Guardar y reiniciar núcleo</button>';$("#renderer").value=localStorage.getItem("nexus-sm64-renderer")||"auto";$("#audio").checked=localStorage.getItem("n64wasm-disableaudiosyncnew")==="false";$("#fps").checked=localStorage.getItem("n64wasm-showfps")!=="false";$("#mouse").checked=localStorage.getItem("n64wasm-mouseMode")==="true";$("#save-settings").addEventListener("click",()=>{const mode=$("#renderer").value;localStorage.setItem("nexus-sm64-renderer",mode);localStorage.setItem("n64wasm-forceAngry",String(mode==="software"));localStorage.setItem("n64wasm-ricePlugin",String(mode==="rice"));localStorage.setItem("n64wasm-useVBO",String(mode==="auto"));localStorage.setItem("n64wasm-disableaudiosyncnew",String(!$("#audio").checked));localStorage.setItem("n64wasm-showfps",String($("#fps").checked));localStorage.setItem("n64wasm-mouseMode",String($("#mouse").checked));modal.classList.remove("open");if(rom){reset();start()}})}}
+ $("#controls").addEventListener("click",()=>openModal("controls"));$("#settings").addEventListener("click",()=>openModal("settings"));$("#close-modal").addEventListener("click",()=>modal.classList.remove("open"));modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("open")});
+ $("#touch-toggle").addEventListener("click",()=>{$("#touch").classList.toggle("on");$("#touch-toggle").textContent=$("#touch").classList.contains("on")?"☷ Ocultar táctiles":"☷ Botones táctiles"});
+ $("#touch").querySelectorAll("[data-control]").forEach(b=>{const down=e=>{e.preventDefault();control(b.dataset.control,true);b.classList.add("pressed")};const up=e=>{e.preventDefault();control(b.dataset.control,false);b.classList.remove("pressed")};b.addEventListener("pointerdown",down);["pointerup","pointercancel","pointerleave","lostpointercapture"].forEach(n=>b.addEventListener(n,up))});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("open")){modal.classList.remove("open");return}if(capture){e.preventDefault();const map=readMap();Object.keys(map).forEach(k=>{if(map[k]===capture)delete map[k]});map[e.key]=capture;localStorage.setItem("nexus-sm64-keymap",JSON.stringify(map));capture=null;openModal("controls");$("#modal-message").textContent="Asignación guardada.";return}if(!modal.classList.contains("open")&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName||"")){const map=readMap(),key=map[e.key]||map[e.key.toLowerCase()]||defaults[e.key]||defaults[e.key.toLowerCase()];if(key){send({type:"N64_INPUT_KEY",key:e.key,down:true});e.preventDefault()}}});
+ document.addEventListener("keyup",e=>{if(modal.classList.contains("open"))return;const map=readMap(),key=map[e.key]||map[e.key.toLowerCase()]||defaults[e.key]||defaults[e.key.toLowerCase()];if(key){send({type:"N64_INPUT_KEY",key:e.key,down:false});e.preventDefault()}});
+ $("#toolbar").addEventListener("pointermove",()=>$("#toolbar").classList.add("show"));$("#toolbar").addEventListener("pointerleave",()=>$("#toolbar").classList.remove("show"));
+ const touchPref=localStorage.getItem("nexus-sm64-touch")==="true";if(touchPref)$("#touch").classList.add("on");
+})();
+</script>
+</body>
+</html>
