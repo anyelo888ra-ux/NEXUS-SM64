@@ -10,16 +10,19 @@ const siteHeader = $("#site-header");
 const modal = $("#modal-backdrop");
 const modalTitle = $("#modal-title");
 const modalContent = $("#modal-content");
-const canvas = $("#gl-canvas");
+const coreFrame = $("#n64-core-frame");
+const corePlaceholder = $(".core-placeholder");
 
 let selectedRom = null;
-let gl = null;
-let resizeObserver = null;
+let coreReady = false;
+let coreLoading = false;
+let coreStarted = false;
 
 function report(message, state = "") {
   if (!result) return;
   result.className = "result " + state;
-  result.querySelector("span:last-child").textContent = message;
+  const label = result.querySelector("span:last-child");
+  if (label) label.textContent = message;
 }
 
 function setPlayerVisible(visible) {
@@ -30,16 +33,17 @@ function setPlayerVisible(visible) {
   document.body.classList.toggle("player-active", visible);
   if (visible) {
     history.replaceState(null, "", location.pathname + "#player");
-    requestAnimationFrame(resizePlayer);
   } else {
     history.replaceState(null, "", location.pathname + "#start");
     closeModal();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    resetCore();
+    selectedRom = null;
   }
 }
 
-function normalizeHeader(header, format) {
-  const normalized = header.slice();
+function normalizeRom(bytes, format) {
+  const normalized = bytes.slice();
   if (format === "V64 (byte-swapped)") {
     for (let i = 0; i + 1 < normalized.length; i += 2) {
       [normalized[i], normalized[i + 1]] = [normalized[i + 1], normalized[i]];
@@ -56,6 +60,49 @@ function normalizeHeader(header, format) {
   return normalized;
 }
 
+function startCore() {
+  if (coreStarted || !coreFrame) return;
+  coreStarted = true;
+  coreReady = false;
+  coreLoading = false;
+  corePlaceholder.hidden = false;
+  $("#graphics-status").textContent = "DESCARGANDO NÚCLEO N64 WASM…";
+  corePlaceholder.querySelector(".core-status").textContent = "INICIANDO NÚCLEO N64 · WEBASSEMBLY";
+  coreFrame.src = "./core/index.html?session=" + Date.now();
+}
+
+function resetCore() {
+  coreReady = false;
+  coreLoading = false;
+  coreStarted = false;
+  if (coreFrame) coreFrame.src = "about:blank";
+  if (corePlaceholder) corePlaceholder.hidden = false;
+  const status = $("#graphics-status");
+  if (status) status.textContent = "N64 WASM: esperando…";
+}
+
+function loadRomInCore() {
+  if (!selectedRom || !coreReady || coreLoading || !coreFrame?.contentWindow) return;
+  try {
+    const payload = selectedRom.data.buffer.slice(
+      selectedRom.data.byteOffset,
+      selectedRom.data.byteOffset + selectedRom.data.byteLength
+    );
+    coreLoading = true;
+    $("#graphics-status").textContent = "CARGANDO ROM EN EL NÚCLEO…";
+    corePlaceholder.querySelector(".core-status").textContent = "ROM ENVIÁNDOSE AL NÚCLEO LOCAL";
+    coreFrame.contentWindow.postMessage({
+      type: "N64_LOAD_ROM",
+      name: selectedRom.name,
+      buffer: payload
+    }, "*", [payload]);
+  } catch (error) {
+    coreLoading = false;
+    $("#graphics-status").textContent = "ERROR AL ENVIAR LA ROM";
+    report("No se pudo enviar la ROM al núcleo: " + (error?.message || "error desconocido"), "warn");
+  }
+}
+
 async function inspectRom(file) {
   if (!file) return;
   const extension = file.name.toLowerCase().split(".").pop();
@@ -68,9 +115,10 @@ async function inspectRom(file) {
     return;
   }
 
-  report("Leyendo únicamente la cabecera de " + file.name + "…");
+  report("Leyendo la ROM local " + file.name + "…");
   try {
-    const header = new Uint8Array(await file.slice(0, 0x40).arrayBuffer());
+    const raw = new Uint8Array(await file.arrayBuffer());
+    const header = raw.slice(0, 0x40);
     const magic = [...header.slice(0, 4)]
       .map(value => value.toString(16).padStart(2, "0"))
       .join(" ").toUpperCase();
@@ -86,7 +134,7 @@ async function inspectRom(file) {
       return;
     }
 
-    const normalized = normalizeHeader(header, format);
+    const normalized = normalizeRom(raw, format);
     const title = new TextDecoder("ascii")
       .decode(normalized.slice(0x20, 0x34))
       .replace(/[\x00-\x1f]/g, "")
@@ -94,18 +142,18 @@ async function inspectRom(file) {
     const sizeMb = (file.size / 1048576).toFixed(2);
     const isSm64 = /SUPER\s*MARIO\s*64/i.test(title);
 
-    selectedRom = { file, name: file.name, size: file.size, format, title, isSm64 };
+    selectedRom = { name: file.name, size: file.size, format, title, isSm64, data: normalized };
     $("#loaded-rom-name").textContent = file.name;
     $("#session-rom-name").textContent = title + " · " + format + " · " + sizeMb + " MB";
-    $("#graphics-status").textContent = "CABECERA N64 RECONOCIDA · MOTOR PENDIENTE";
+    report(file.name + " · " + sizeMb + " MB · " + format + ". " +
+      (isSm64 ? "Cabecera compatible con Super Mario 64." : "ROM N64 reconocida.") +
+      " Preparando el motor.", "good");
 
-    const hint = isSm64
-      ? "El texto de cabecera coincide con Super Mario 64."
-      : "ROM N64 reconocida; el texto de cabecera no identifica claramente Super Mario 64.";
-    report(file.name + " · " + sizeMb + " MB · " + format + ". " + hint + " Abriendo la pantalla de juego.", "good");
     setPlayerVisible(true);
+    startCore();
+    loadRomInCore();
   } catch (error) {
-    report("No se pudo analizar la cabecera: " + (error?.message || "error desconocido"), "warn");
+    report("No se pudo leer la ROM: " + (error?.message || "error desconocido"), "warn");
   }
 }
 
@@ -128,62 +176,51 @@ dropzone?.addEventListener("drop", event => {
   if (file) inspectRom(file);
 });
 
-function resizePlayer() {
-  if (!canvas || player.hidden) return;
-  if (!gl) {
-    gl = canvas.getContext("webgl", {
-      alpha: false, antialias: true, powerPreference: "high-performance"
-    });
+window.addEventListener("message", event => {
+  if (!coreFrame || event.source !== coreFrame.contentWindow) return;
+  const data = event.data || {};
+  if (data.type === "N64_CORE_READY") {
+    coreReady = true;
+    $("#graphics-status").textContent = "NÚCLEO N64 WASM LISTO";
+    corePlaceholder.querySelector(".core-status").textContent = "NÚCLEO N64 INICIADO · CARGANDO ROM";
+    loadRomInCore();
+  } else if (data.type === "N64_ROM_STARTED") {
+    coreLoading = false;
+    corePlaceholder.hidden = true;
+    $("#graphics-status").textContent = "N64 WASM ACTIVO · " + (data.name || "ROM EN EJECUCIÓN");
+    report("Núcleo N64 iniciado correctamente. " + (data.name || "ROM cargada") + ".", "good");
+  } else if (data.type === "N64_ROM_ERROR" || data.type === "N64_CORE_ERROR") {
+    coreLoading = false;
+    const message = data.message || "No se pudo iniciar el núcleo.";
+    $("#graphics-status").textContent = "ERROR DEL NÚCLEO N64";
+    corePlaceholder.querySelector(".core-status").textContent = "ERROR AL INICIAR EL NÚCLEO";
+    report(message, "warn");
   }
-  const status = $("#graphics-status");
-  if (!gl) {
-    status.textContent = "WEBGL NO DISPONIBLE EN ESTE NAVEGADOR";
-    return;
-  }
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
-  const height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-  }
-  gl.viewport(0, 0, width, height);
-  gl.clearColor(0.018, 0.035, 0.065, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  status.textContent = "WEBGL ACTIVO · NÚCLEO N64 NO INTEGRADO";
-}
-window.addEventListener("resize", resizePlayer);
-document.addEventListener("fullscreenchange", resizePlayer);
-if ("ResizeObserver" in window && player) {
-  resizeObserver = new ResizeObserver(resizePlayer);
-  resizeObserver.observe(player);
-}
+});
 
 function openModal(kind) {
   modal.hidden = false;
   if (kind === "controls") {
     modalTitle.textContent = "Controles";
     modalContent.innerHTML = `
-      <p class="modal-intro">Distribución prevista. Las teclas todavía no controlan el juego porque falta integrar el núcleo N64.</p>
+      <p class="modal-intro">El núcleo N64Wasm incorpora entrada de teclado y gamepad. La distribución puede variar según la configuración del núcleo.</p>
       <div class="key-grid">
-        <div><kbd>↑ ↓ ← →</kbd><span>Stick / dirección</span></div>
-        <div><kbd>Z</kbd><span>Botón Z</span></div>
-        <div><kbd>X</kbd><span>Botón A</span></div>
-        <div><kbd>C</kbd><span>Botón B</span></div>
+        <div><kbd>↑ ↓ ← →</kbd><span>Dirección</span></div>
         <div><kbd>Enter</kbd><span>Start</span></div>
-        <div><kbd>Shift</kbd><span>Botón L</span></div>
+        <div><kbd>Z / X</kbd><span>Acciones</span></div>
+        <div><kbd>Gamepad</kbd><span>Mando conectado</span></div>
       </div>
-      <p class="modal-footnote">El soporte de mandos y la reasignación de teclas se conectarán al motor.</p>`;
+      <p class="modal-footnote">Conecta el mando antes de jugar. La reasignación avanzada se integrará en el panel principal en una próxima mejora.</p>`;
   } else {
     modalTitle.textContent = "Ajustes";
     modalContent.innerHTML = `
-      <p class="modal-intro">Estado real de esta sesión.</p>
-      <div class="setting-row"><span>Renderizador</span><strong class="renderer-value"></strong></div>
+      <p class="modal-intro">Estado de esta sesión.</p>
+      <div class="setting-row"><span>Núcleo</span><strong class="renderer-value"></strong></div>
       <div class="setting-row"><span>ROM cargada</span><strong class="setting-file"></strong></div>
       <div class="setting-row"><span>Formato</span><strong class="setting-format"></strong></div>
-      <div class="setting-row"><span>Escalado, audio y guardados</span><strong>Pendientes del núcleo</strong></div>
-      <p class="modal-footnote">No mostramos opciones gráficas ficticias. Se activarán cuando el motor pueda aplicarlas.</p>`;
-    modalContent.querySelector(".renderer-value").textContent = gl ? "WebGL activo" : "No disponible";
+      <div class="setting-row"><span>Audio</span><strong>Gestionado por N64Wasm</strong></div>
+      <p class="modal-footnote">La emulación se ejecuta en el navegador. No se envían ROMs a un servidor.</p>`;
+    modalContent.querySelector(".renderer-value").textContent = coreReady ? "N64Wasm · WebAssembly" : "Iniciando…";
     modalContent.querySelector(".setting-file").textContent = selectedRom?.title || selectedRom?.name || "Ninguna";
     modalContent.querySelector(".setting-format").textContent = selectedRom?.format || "—";
   }
@@ -193,7 +230,11 @@ function closeModal() { modal.hidden = true; }
 
 $("#controls-button")?.addEventListener("click", () => openModal("controls"));
 $("#settings-button")?.addEventListener("click", () => openModal("settings"));
-$("#change-rom-button")?.addEventListener("click", () => input.click());
+$("#change-rom-button")?.addEventListener("click", () => {
+  resetCore();
+  selectedRom = null;
+  input.click();
+});
 $("#modal-close")?.addEventListener("click", closeModal);
 modal?.addEventListener("click", event => { if (event.target === modal) closeModal(); });
 $("#exit-button")?.addEventListener("click", () => setPlayerVisible(false));
@@ -208,6 +249,7 @@ $("#fullscreen-button")?.addEventListener("click", async () => {
     modalContent.innerHTML = "<p class='modal-intro'>El navegador no permitió activar pantalla completa. Comprueba sus permisos e inténtalo desde el botón.</p>";
   }
 });
+
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !modal.hidden) closeModal();
 });
