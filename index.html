@@ -4,13 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d18">
 <meta name="description" content="NEXUS-SM64: interfaz de emulador Nintendo 64 en navegador.">
 <title>NEXUS-SM64</title>
-<link rel="icon" type="image/png" href="./favicon.png"><link rel="apple-touch-icon" href="./favicon.png">
+<link rel="icon" type="image/png" href="./favicon.png?v=4"><link rel="apple-touch-icon" href="./favicon.png?v=4">
 <link rel="stylesheet" href="./styles.css"><script src="./app.js" defer></script>
 </head>
 <body>
 <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
 <header class="topbar" id="site-header">
-<a class="brand" href="./" aria-label="NEXUS-SM64 inicio"><img class="brand-icon" src="./favicon.png" alt=""><span>NEXUS<span class="muted">-SM64</span><small>WEBGL EMULATOR</small></span></a>
+<a class="brand" href="./" aria-label="NEXUS-SM64 inicio"><img class="brand-icon" src="./favicon.png?v=4" alt=""><span>NEXUS<span class="muted">-SM64</span><small>WEBGL EMULATOR</small></span></a>
 <nav><a href="#start">Abrir ROM</a><a href="#about">Proyecto</a><a href="https://github.com/anyelo888ra-ux/NEXUS-SM64" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
 </header>
 <main id="launcher">
@@ -25,7 +25,7 @@
 <span class="upload-icon">↑</span><strong>Soltar ROM aquí</strong><span>o <u>elegir archivo</u></span><small>FORMATOS: .Z64 · .N64 · .V64</small>
 </label>
 <div class="result" id="rom-result" aria-live="polite"><span class="result-dot"></span><span>Esperando un archivo compatible…</span></div>
-<div class="notice"><strong>Transparencia:</strong> la selección y validación de cabecera funcionan localmente. El núcleo de emulación todavía no está integrado.</div>
+<div class="notice"><strong>ROM local:</strong> NEXUS-SM64 ejecuta un núcleo N64 compilado a WebAssembly. El archivo del juego se procesa en tu navegador y no se envía a un servidor.</div>
 </section>
 </section>
 <section class="features" id="about">
@@ -33,14 +33,14 @@
 <div class="feature-grid">
 <article><span>01</span><h3>ROM local</h3><p>Selecciona y valida archivos compatibles sin enviarlos a un servidor.</p><b class="state ready">DISPONIBLE</b></article>
 <article><span>02</span><h3>Interfaz de juego</h3><p>Modo de pantalla de juego con barra superior, ajustes y controles.</p><b class="state ready">INTERFAZ</b></article>
-<article><span>03</span><h3>Motor N64</h3><p>CPU, memoria, gráficos, audio y ejecución real del juego.</p><b class="state pending">PENDIENTE</b></article>
-<article><span>04</span><h3>Mandos y partidas</h3><p>Mapeo de botones, gamepad y guardado de estados.</p><b class="state pending">PENDIENTE</b></article>
+<article><span>03</span><h3>Motor N64</h3><p>CPU, memoria, gráficos, audio y ejecución real del juego.</p><b class="state ready">NÚCLEO WASM</b></article>
+<article><span>04</span><h3>Mandos y audio</h3><p>Entrada de teclado y gamepad con audio gestionado por el núcleo.</p><b class="state ready">INTEGRADO</b></article>
 </div>
 </section>
 </main>
 <section class="player-shell" id="player-shell" hidden aria-label="Modo de juego NEXUS-SM64">
 <header class="player-toolbar">
-<div class="player-brand"><img src="./favicon.png" alt=""><span>NEXUS-SM64<small id="loaded-rom-name">ROM LOCAL</small></span></div>
+<div class="player-brand"><img src="./favicon.png?v=4" alt=""><span>NEXUS-SM64<small id="loaded-rom-name">ROM LOCAL</small></span></div>
 <div class="toolbar-actions">
 <button class="tool-button" id="change-rom-button" type="button">＋ <span>Cambiar ROM</span></button>
 <button class="tool-button" id="controls-button" type="button">⌨ <span>Controles</span></button>
@@ -51,15 +51,15 @@
 </header>
 <div class="player-stage" id="player-stage">
 <div class="emulator-screen" id="emulator-screen">
-<canvas id="gl-canvas" aria-label="Superficie gráfica WebGL"></canvas>
+<iframe id="n64-core-frame" class="n64-core-frame" src="about:blank" title="Núcleo de emulación Nintendo 64" allow="autoplay; fullscreen" loading="eager"></iframe>
 <div class="core-placeholder">
-<div class="core-chip">N64 · WEBGL</div><img src="./favicon.png" alt="" class="placeholder-mascot">
+<div class="core-chip">N64 · WEBASSEMBLY</div><img src="./favicon.png?v=4" alt="" class="placeholder-mascot">
 <h2>ROM reconocida</h2><p id="session-rom-name">Tu archivo está seleccionado y validado.</p>
-<div class="core-status"><span class="status-light"></span> NÚCLEO DE EMULACIÓN NO INTEGRADO</div>
-<p class="placeholder-note">El juego se renderizará aquí cuando conectemos un motor N64 real.</p>
+<div class="core-status"><span class="status-light"></span> INICIANDO NÚCLEO N64</div>
+<p class="placeholder-note">El núcleo se está preparando. El juego aparecerá aquí cuando termine de iniciar.</p>
 </div>
 </div>
-<div class="player-bottom"><span id="graphics-status">WEBGL: comprobando…</span><span>ROM LOCAL · NO SUBIDA</span><span>EMULATOR CORE: PENDIENTE</span></div>
+<div class="player-bottom"><span id="graphics-status">N64 WASM: esperando…</span><span>ROM LOCAL · NO SUBIDA</span><span>N64 CORE: WASM</span></div>
 </div>
 <div class="modal-backdrop" id="modal-backdrop" hidden>
 <section class="emulator-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
